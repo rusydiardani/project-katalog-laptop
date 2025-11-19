@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test API - Katalog Laptop</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .test-section {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .test-section h2 {
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-right: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .response {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-top: 1rem;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .input-group input,
+        .input-group select,
+        .input-group textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        .input-group textarea {
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        .status-success {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .status-error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Test API - Katalog Laptop</h1>
+
+        <!-- Get All Laptops -->
+        <div class="test-section">
+            <h2>1. Get All Laptops</h2>
+            <button onclick="getAllLaptops()">GET /api/laptops</button>
+            <button onclick="searchLaptops()">Search "asus"</button>
+            <button onclick="filterGaming()">Filter Gaming</button>
+            <div id="response1" class="response"></div>
+        </div>
+
+        <!-- Get Laptop by ID -->
+        <div class="test-section">
+            <h2>2. Get Laptop by ID</h2>
+            <div class="input-group">
+                <label>Laptop ID:</label>
+                <input type="number" id="laptopId" value="2" placeholder="Masukkan ID laptop">
+            </div>
+            <button onclick="getLaptopById()">GET /api/laptops/{id}</button>
+            <div id="response2" class="response"></div>
+        </div>
+
+        <!-- Create Laptop -->
+        <div class="test-section">
+            <h2>3. Create New Laptop</h2>
+            <div class="input-group">
+                <label>Nama:</label>
+                <input type="text" id="createNama" value="Laptop Test API" placeholder="Nama laptop">
+            </div>
+            <div class="input-group">
+                <label>Brand:</label>
+                <input type="text" id="createBrand" value="Asus" placeholder="Brand">
+            </div>
+            <div class="input-group">
+                <label>Kategori:</label>
+                <select id="createKategori">
+                    <option value="gaming">Gaming</option>
+                    <option value="working">Working</option>
+                    <option value="slim">Slim</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Harga:</label>
+                <input type="number" id="createHarga" value="20000000" placeholder="Harga">
+            </div>
+            <div class="input-group">
+                <label>Spesifikasi:</label>
+                <textarea id="createSpesifikasi" placeholder="Spesifikasi laptop">Intel i7, RTX 4060, 32GB RAM, 1TB SSD</textarea>
+            </div>
+            <button onclick="createLaptop()">POST /api/laptops</button>
+            <div id="response3" class="response"></div>
+        </div>
+
+        <!-- Update Laptop -->
+        <div class="test-section">
+            <h2>4. Update Laptop</h2>
+            <div class="input-group">
+                <label>Laptop ID:</label>
+                <input type="number" id="updateId" value="2" placeholder="ID laptop yang akan diupdate">
+            </div>
+            <div class="input-group">
+                <label>Harga Baru:</label>
+                <input type="number" id="updateHarga" value="25000000" placeholder="Harga baru">
+            </div>
+            <button onclick="updateLaptop()">PUT /api/laptops/{id}</button>
+            <div id="response4" class="response"></div>
+        </div>
+
+        <!-- Delete Laptop -->
+        <div class="test-section">
+            <h2>5. Delete Laptop</h2>
+            <div class="input-group">
+                <label>Laptop ID:</label>
+                <input type="number" id="deleteId" value="10" placeholder="ID laptop yang akan dihapus">
+            </div>
+            <button onclick="deleteLaptop()" style="background: #dc3545;">DELETE /api/laptops/{id}</button>
+            <div id="response5" class="response"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+
+        function displayResponse(elementId, data, status) {
+            const element = document.getElementById(elementId);
+            const statusClass = status >= 200 && status < 300 ? 'status-success' : 'status-error';
+            element.innerHTML = `<span class="${statusClass}">Status: ${status}</span>\n\n${JSON.stringify(data, null, 2)}`;
+        }
+
+        async function getAllLaptops() {
+            try {
+                const response = await fetch(`${API_BASE}/laptops`);
+                const data = await response.json();
+                displayResponse('response1', data, response.status);
+            } catch (error) {
+                displayResponse('response1', { error: error.message }, 500);
+            }
+        }
+
+        async function searchLaptops() {
+            try {
+                const response = await fetch(`${API_BASE}/laptops?search=asus`);
+                const data = await response.json();
+                displayResponse('response1', data, response.status);
+            } catch (error) {
+                displayResponse('response1', { error: error.message }, 500);
+            }
+        }
+
+        async function filterGaming() {
+            try {
+                const response = await fetch(`${API_BASE}/laptops?kategori=gaming`);
+                const data = await response.json();
+                displayResponse('response1', data, response.status);
+            } catch (error) {
+                displayResponse('response1', { error: error.message }, 500);
+            }
+        }
+
+        async function getLaptopById() {
+            const id = document.getElementById('laptopId').value;
+            try {
+                const response = await fetch(`${API_BASE}/laptops/${id}`);
+                const data = await response.json();
+                displayResponse('response2', data, response.status);
+            } catch (error) {
+                displayResponse('response2', { error: error.message }, 500);
+            }
+        }
+
+        async function createLaptop() {
+            const data = {
+                nama: document.getElementById('createNama').value,
+                brand: document.getElementById('createBrand').value,
+                kategori: document.getElementById('createKategori').value,
+                harga: document.getElementById('createHarga').value,
+                spesifikasi: document.getElementById('createSpesifikasi').value,
+                gambar: '/images/test.jpg'
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/laptops`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                displayResponse('response3', result, response.status);
+            } catch (error) {
+                displayResponse('response3', { error: error.message }, 500);
+            }
+        }
+
+        async function updateLaptop() {
+            const id = document.getElementById('updateId').value;
+            const data = {
+                harga: document.getElementById('updateHarga').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/laptops/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                displayResponse('response4', result, response.status);
+            } catch (error) {
+                displayResponse('response4', { error: error.message }, 500);
+            }
+        }
+
+        async function deleteLaptop() {
+            const id = document.getElementById('deleteId').value;
+            
+            if (!confirm(`Yakin ingin menghapus laptop dengan ID ${id}?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/laptops/${id}`, {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+                displayResponse('response5', result, response.status);
+            } catch (error) {
+                displayResponse('response5', { error: error.message }, 500);
+            }
+        }
+    </script>
+</body>
+</html>
